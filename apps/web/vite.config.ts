@@ -11,4 +11,16 @@ export default defineConfig({
       "@": resolve(import.meta.dirname, "./src"),
     },
   },
+  server: {
+    proxy: {
+      "/api/auth": {
+        target: "http://localhost:3010",
+        changeOrigin: true,
+      },
+      "/internal": {
+        target: "http://localhost:3010",
+        changeOrigin: true,
+      },
+    },
+  },
 })
