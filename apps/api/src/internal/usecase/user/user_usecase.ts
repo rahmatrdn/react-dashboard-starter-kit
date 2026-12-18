@@ -11,6 +11,7 @@ import {
   InternalServerError,
   NotFoundError,
 } from '@/common/errors/app-error';
+import { getDefaultUserPassword } from '@/config/auth';
 import { createScopedLogger } from '@/config/logger';
 import type { NewUser, User } from '@/db/schema';
 import type {
@@ -35,6 +36,7 @@ export interface IUserUseCase {
     dto: UpdateUserEntity,
     authContext?: AuthContext,
   ): Promise<UserDto>;
+  resetPassword(id: string, authContext?: AuthContext): Promise<UserDto>;
   deleteUser(id: string, authContext?: AuthContext): Promise<void>;
 }
 
@@ -68,7 +70,10 @@ export class UserUseCase implements IUserUseCase {
         );
       }
 
-      const hashedPassword = await hashPassword(dto.password);
+      const rawPassword = dto.password?.trim()
+        ? dto.password
+        : getDefaultUserPassword();
+      const hashedPassword = await hashPassword(rawPassword);
 
       const newUser = await this.userRepository.createWithCredential(
         {
@@ -197,6 +202,35 @@ export class UserUseCase implements IUserUseCase {
 
             return { userData, hashedPassword };
           },
+        );
+
+      return this.mapToUserResponse(updatedUser);
+    } catch (error: any) {
+      if (error instanceof AppError) throw error;
+      throw new InternalServerError();
+    }
+  }
+
+  async resetPassword(id: string, authContext?: AuthContext): Promise<UserDto> {
+    try {
+      if (
+        authContext &&
+        authContext.role_access !== RoleAccess.SUPER_ADMIN &&
+        authContext.role_access !== RoleAccess.ADMIN
+      ) {
+        throw new ForbiddenError(
+          'You do not have permission to reset user passwords',
+        );
+      }
+
+      const hashedPassword = await hashPassword(getDefaultUserPassword());
+      const updatedUser =
+        await this.userRepository.updateWithTransactionAndLock(
+          id,
+          async () => ({
+            userData: {},
+            hashedPassword,
+          }),
         );
 
       return this.mapToUserResponse(updatedUser);

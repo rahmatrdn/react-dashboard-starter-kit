@@ -130,6 +130,33 @@ export const userHandler = new Elysia({ prefix: '/internal/users' })
       },
     },
   )
+  .post(
+    '/:id/reset-password',
+    async ({ currentUser, params, set }) => {
+      if (!currentUser) {
+        throw new UnauthorizedError('Authentication token is required');
+      }
+
+      const userId = parseUserIdParam(params.id);
+      const user = await userUseCase.resetPassword(userId, currentUser);
+
+      return jsonResponse({
+        set,
+        statusCode: 200,
+        message: 'User password reset to default successfully',
+        data: user,
+      });
+    },
+    {
+      isAuth: true,
+      hasRole: [RoleAccess.SUPER_ADMIN, RoleAccess.ADMIN],
+      detail: {
+        tags: ['Users'],
+        summary: 'Reset user password to default (Admin or Super Admin)',
+        security: [{ BearerAuth: [] }],
+      },
+    },
+  )
   .delete(
     '/:id',
     async ({ currentUser, params, set }) => {

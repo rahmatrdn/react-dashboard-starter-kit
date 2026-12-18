@@ -50,6 +50,13 @@ export const usersApi = {
     return res.data!
   },
 
+  async resetPassword(id: string) {
+    const res = await apiFetch<UserDto>(`/internal/users/${id}/reset-password`, {
+      method: "POST",
+    })
+    return res.data!
+  },
+
   async remove(id: string) {
     await apiFetch<null>(`/internal/users/${id}`, {
       method: "DELETE",

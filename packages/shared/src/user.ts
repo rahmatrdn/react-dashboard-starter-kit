@@ -20,7 +20,7 @@ export interface GetUsersQueryDto {
 export interface CreateUserDto {
   name: string
   email: string
-  password: string
+  password?: string
   role_access?: number
   status?: number
 }

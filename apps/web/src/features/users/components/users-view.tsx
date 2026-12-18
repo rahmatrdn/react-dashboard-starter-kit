@@ -1,6 +1,11 @@
 import * as React from "react"
 import { HugeiconsIcon } from "@hugeicons/react"
-import { UserAdd01Icon, UserMultipleIcon } from "@hugeicons/core-free-icons"
+import {
+  Cancel01Icon,
+  ResetPasswordIcon,
+  UserAdd01Icon,
+  UserMultipleIcon,
+} from "@hugeicons/core-free-icons"
 import {
   type CreateUserDto,
   type GetUsersQueryDto,
@@ -11,6 +16,7 @@ import {
   type UserDto,
 } from "@workspace/shared"
 import { Button } from "@workspace/ui/components/button"
+import { toast } from "@workspace/ui/components/sonner"
 
 import { ConfirmDeleteDialog } from "@/components/confirm-delete-dialog"
 import { UserFormModal } from "@/features/users/components/user-form-modal"
@@ -26,6 +32,7 @@ interface UsersViewProps {
   onQueryChange: (updater: (prev: GetUsersQueryDto) => GetUsersQueryDto) => void
   onAddUser: (user: CreateUserDto) => Promise<void>
   onUpdateUser: (id: string, user: UpdateUserDto) => Promise<void>
+  onResetPassword: (id: string) => Promise<void>
   onToggleStatus: (id: string) => Promise<void>
   onDeleteUser: (id: string) => Promise<void>
 }
@@ -45,6 +52,7 @@ export function UsersView({
   onQueryChange,
   onAddUser,
   onUpdateUser,
+  onResetPassword,
   onToggleStatus,
   onDeleteUser,
 }: UsersViewProps) {
@@ -67,6 +75,8 @@ export function UsersView({
 
   const [isModalOpen, setIsModalOpen] = React.useState(false)
   const [editingUser, setEditingUser] = React.useState<UserDto | null>(null)
+  const [resettingUser, setResettingUser] = React.useState<UserDto | null>(null)
+  const [isResetting, setIsResetting] = React.useState(false)
   const [deletingUser, setDeletingUser] = React.useState<UserDto | null>(null)
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [actionError, setActionError] = React.useState<string | null>(null)
@@ -102,16 +112,49 @@ export function UsersView({
     onQueryChange((prev) => ({ ...prev, page: nextPage }))
   }
 
+  const handleAddUser = async (payload: CreateUserDto) => {
+    await onAddUser(payload)
+    toast.success(`User ${payload.name} created successfully.`)
+  }
+
+  const handleUpdateUser = async (id: string, payload: UpdateUserDto) => {
+    await onUpdateUser(id, payload)
+    toast.success("User updated successfully.")
+  }
+
   const handleToggle = async (id: string) => {
     setActionError(null)
     setBusyUserId(id)
     try {
       await onToggleStatus(id)
+      toast.success("User status updated.")
     } catch (err) {
       setActionError(
         err instanceof Error ? err.message : "Failed to update user status"
       )
     } finally {
+      setBusyUserId(null)
+    }
+  }
+
+  const handleConfirmResetPassword = async () => {
+    if (!resettingUser || isResetting) return
+    setActionError(null)
+    setIsResetting(true)
+    setBusyUserId(resettingUser.id)
+    try {
+      await onResetPassword(resettingUser.id)
+      toast.success(
+        `Password for ${resettingUser.name} has been reset to the default password.`
+      )
+      setResettingUser(null)
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Failed to reset user password"
+      )
+      setResettingUser(null)
+    } finally {
+      setIsResetting(false)
       setBusyUserId(null)
     }
   }
@@ -123,6 +166,7 @@ export function UsersView({
     setBusyUserId(deletingUser.id)
     try {
       await onDeleteUser(deletingUser.id)
+      toast.success(`User ${deletingUser.name} deleted successfully.`)
       setDeletingUser(null)
     } catch (err) {
       setActionError(
@@ -194,6 +238,7 @@ export function UsersView({
           setEditingUser(user)
           setIsModalOpen(true)
         }}
+        onResetPassword={setResettingUser}
         onToggleStatus={(id) => void handleToggle(id)}
         onDelete={setDeletingUser}
         onPageChange={handlePageChange}
@@ -204,9 +249,78 @@ export function UsersView({
         editingUser={editingUser}
         roleOptions={roleOptions}
         onClose={() => setIsModalOpen(false)}
-        onCreate={onAddUser}
-        onUpdate={onUpdateUser}
+        onCreate={handleAddUser}
+        onUpdate={handleUpdateUser}
       />
+
+      {resettingUser ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="confirm-reset-password-title"
+          aria-describedby="confirm-reset-password-desc"
+        >
+          <div className="bg-card border-border w-full max-w-sm rounded-2xl border p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="bg-primary/12 text-primary flex size-10 shrink-0 items-center justify-center rounded-xl">
+                  <HugeiconsIcon icon={ResetPasswordIcon} className="size-5" />
+                </div>
+                <div>
+                  <h3
+                    id="confirm-reset-password-title"
+                    className="text-base font-semibold"
+                  >
+                    Reset Password
+                  </h3>
+                  <p className="text-muted-foreground text-xs">
+                    Restore account password to default.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                isDisabled={isResetting}
+                onPress={() => setResettingUser(null)}
+                aria-label="Close reset password confirmation"
+              >
+                <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
+              </Button>
+            </div>
+
+            <p
+              id="confirm-reset-password-desc"
+              className="text-muted-foreground mt-4 text-sm"
+            >
+              Are you sure you want to reset the password for{" "}
+              <span className="text-foreground font-medium">
+                {resettingUser.name}
+              </span>{" "}
+              ({resettingUser.email}) to the default password?
+            </p>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                isDisabled={isResetting}
+                onPress={() => setResettingUser(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                isDisabled={isResetting}
+                onPress={() => void handleConfirmResetPassword()}
+              >
+                {isResetting ? "Resetting..." : "Reset Password"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <ConfirmDeleteDialog
         isOpen={Boolean(deletingUser)}

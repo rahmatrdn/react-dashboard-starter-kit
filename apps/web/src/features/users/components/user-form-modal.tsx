@@ -90,7 +90,7 @@ export function UserFormModal({
         await onCreate({
           name: name.trim(),
           email: email.trim(),
-          password,
+          ...(password ? { password } : {}),
           role_access: roleAccess,
           status,
         })
@@ -202,7 +202,9 @@ export function UserFormModal({
               className="text-xs font-medium"
               htmlFor="user-form-password"
             >
-              {editingUser ? "New Password (Optional)" : "Password"}
+              {editingUser
+                ? "New Password (Optional)"
+                : "Password (Optional)"}
             </label>
             <input
               id="user-form-password"
@@ -215,7 +217,7 @@ export function UserFormModal({
               placeholder={
                 editingUser
                   ? "Leave blank to keep current password"
-                  : "Minimum 6 characters"
+                  : "Leave blank to use default password"
               }
               aria-invalid={Boolean(fieldErrors.password)}
               className={cn(

@@ -83,6 +83,7 @@ function UsersRouteContent() {
     setQuery,
     addUser,
     updateUser,
+    resetUserPassword,
     toggleStatus,
     deleteUser,
   } = useDashboard()
@@ -97,6 +98,7 @@ function UsersRouteContent() {
       onQueryChange={setQuery}
       onAddUser={addUser}
       onUpdateUser={updateUser}
+      onResetPassword={resetUserPassword}
       onToggleStatus={toggleStatus}
       onDeleteUser={deleteUser}
     />

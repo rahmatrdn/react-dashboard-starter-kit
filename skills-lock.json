@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "skills": {
     "better-auth-best-practices": {
       "commit": "20c9e88a5c007461a703f1c213572b073196113e",
@@ -20,7 +21,12 @@
       "skillPath": "better-auth/create-auth/SKILL.md",
       "source": "better-auth/skills",
       "sourceType": "github"
+    },
+    "shadcn": {
+      "source": "shadcn/ui",
+      "sourceType": "github",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "computedHash": "9ee4741b419baa8f193a0d8c32fe5bb14ddd7ef9ed65505f9c5f11eae2ea0e9a"
     }
-  },
-  "version": 2
+  }
 }

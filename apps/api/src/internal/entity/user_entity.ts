@@ -14,13 +14,16 @@ export const CreateUserSchema = t.Object({
     examples: ['john.doe@example.com'],
     error: 'Valid email address is required',
   }),
-  password: t.String({
-    minLength: 6,
-    maxLength: 100,
-    description: 'Plaintext password (will be hashed using bcrypt)',
-    examples: ['secret123'],
-    error: 'Password must be at least 6 characters long',
-  }),
+  password: t.Optional(
+    t.String({
+      minLength: 6,
+      maxLength: 100,
+      description:
+        'Plaintext password (optional; defaults to DEFAULT_USER_PASSWORD env if omitted)',
+      examples: ['secret123'],
+      error: 'Password must be at least 6 characters long',
+    }),
+  ),
   role_access: t.Optional(
     t.Number({
       minimum: 1,

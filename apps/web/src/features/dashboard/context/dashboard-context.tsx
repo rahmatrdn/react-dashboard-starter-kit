@@ -21,6 +21,7 @@ import { useRolesQuery } from "@/features/roles/queries"
 import {
   useCreateUserMutation,
   useDeleteUserMutation,
+  useResetUserPasswordMutation,
   useUpdateUserMutation,
   useUsersQuery,
 } from "@/features/users/queries"
@@ -72,6 +73,7 @@ interface DashboardContextValue {
   auditEvents: AuditEvent[]
   addUser: (user: CreateUserDto) => Promise<void>
   updateUser: (id: string, user: UpdateUserDto) => Promise<void>
+  resetUserPassword: (id: string) => Promise<void>
   toggleStatus: (id: string) => Promise<void>
   deleteUser: (id: string) => Promise<void>
 }
@@ -104,6 +106,7 @@ export function DashboardProvider({
 
   const createUserMutation = useCreateUserMutation()
   const updateUserMutation = useUpdateUserMutation()
+  const resetUserPasswordMutation = useResetUserPasswordMutation()
   const deleteUserMutation = useDeleteUserMutation()
 
   const rawUsers = usersQuery.data?.data ?? []
@@ -171,6 +174,14 @@ export function DashboardProvider({
     [appendAudit, updateUserMutation]
   )
 
+  const resetUserPassword = React.useCallback(
+    async (id: string) => {
+      const updated = await resetUserPasswordMutation.mutateAsync(id)
+      appendAudit("Reset password to default", updated.name, "warning")
+    },
+    [appendAudit, resetUserPasswordMutation]
+  )
+
   const toggleStatus = React.useCallback(
     async (id: string) => {
       const targetUser = rawUsers.find((u) => u.id === id)
@@ -225,6 +236,7 @@ export function DashboardProvider({
       auditEvents,
       addUser,
       updateUser,
+      resetUserPassword,
       toggleStatus,
       deleteUser,
     }),
@@ -242,6 +254,7 @@ export function DashboardProvider({
       auditEvents,
       addUser,
       updateUser,
+      resetUserPassword,
       toggleStatus,
       deleteUser,
     ]

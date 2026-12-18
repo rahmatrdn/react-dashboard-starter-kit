@@ -43,6 +43,14 @@ export function useUpdateUserMutation() {
   })
 }
 
+export function useResetUserPasswordMutation() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => usersApi.resetPassword(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: userKeys.all }),
+  })
+}
+
 export function useDeleteUserMutation() {
   const qc = useQueryClient()
   return useMutation({

@@ -1,5 +1,9 @@
 import { HugeiconsIcon } from "@hugeicons/react"
-import { Delete02Icon, Edit02Icon } from "@hugeicons/core-free-icons"
+import {
+  Delete02Icon,
+  Edit02Icon,
+  ResetPasswordIcon,
+} from "@hugeicons/core-free-icons"
 import {
   type PaginationMeta,
   RoleAccess,
@@ -36,6 +40,7 @@ interface UsersTableProps {
   isLoading: boolean
   busyUserId: string | null
   onEdit: (user: UserDto) => void
+  onResetPassword: (user: UserDto) => void
   onToggleStatus: (id: string) => void
   onDelete: (user: UserDto) => void
   onPageChange: (page: number) => void
@@ -48,6 +53,7 @@ export function UsersTable({
   isLoading,
   busyUserId,
   onEdit,
+  onResetPassword,
   onToggleStatus,
   onDelete,
   onPageChange,
@@ -168,6 +174,18 @@ export function UsersTable({
                         >
                           <HugeiconsIcon
                             icon={Edit02Icon}
+                            className="size-3.5"
+                          />
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="icon-xs"
+                          isDisabled={isBusy}
+                          onPress={() => onResetPassword(user)}
+                          aria-label={`Reset password for ${user.name}`}
+                        >
+                          <HugeiconsIcon
+                            icon={ResetPasswordIcon}
                             className="size-3.5"
                           />
                         </Button>
