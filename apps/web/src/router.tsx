@@ -1,20 +1,24 @@
+import type * as React from "react"
 import {
   Outlet,
   createRootRoute,
   createRoute,
   createRouter,
-  useNavigate,
 } from "@tanstack/react-router"
 
 import { DashboardLayout } from "@/components/dashboard-layout"
+import { NotFoundView } from "@/components/not-found-view"
 import { LoginView } from "@/features/auth/components/login-view"
-import { AdminOverview } from "@/features/dashboard/components/admin-overview"
+import { DashboardWelcome } from "@/features/dashboard/components/dashboard-welcome"
 import {
   DashboardProvider,
   useDashboard,
 } from "@/features/dashboard/context/dashboard-context"
 import { RoleAccessView } from "@/features/roles/components/role-access-view"
+import { SidebarMenusView } from "@/features/sidebar-menus/components/sidebar-menus-view"
+import { useMySidebarMenusQuery } from "@/features/sidebar-menus/queries"
 import { UsersView } from "@/features/users/components/users-view"
+import { useSession } from "@/lib/auth-client"
 
 function RootComponent() {
   return (
@@ -32,20 +36,44 @@ function DashboardShell() {
   )
 }
 
-function AdminRoutePage() {
-  const { users, auditEvents } = useDashboard()
-  const navigate = useNavigate()
+function RouteAccessGuard({
+  path,
+  children,
+}: {
+  path: string
+  children: React.ReactNode
+}) {
+  const { data: session, isPending: isSessionPending } = useSession()
+  const myMenusQuery = useMySidebarMenusQuery(Boolean(session?.user))
 
-  return (
-    <AdminOverview
-      users={users}
-      auditEvents={auditEvents}
-      onNavigateToUsers={() => navigate({ to: "/users" })}
-    />
+  if (isSessionPending || (session?.user && myMenusQuery.isPending)) {
+    return null
+  }
+
+  const hasAccess = (myMenusQuery.data ?? []).some(
+    (menu) => menu.path === path && menu.is_active
   )
+
+  if (!hasAccess) {
+    return <NotFoundView />
+  }
+
+  return <>{children}</>
+}
+
+function DashboardRoutePage() {
+  return <DashboardWelcome />
 }
 
 function UsersRoutePage() {
+  return (
+    <RouteAccessGuard path="/users">
+      <UsersRouteContent />
+    </RouteAccessGuard>
+  )
+}
+
+function UsersRouteContent() {
   const {
     rawUsers,
     roles,
@@ -91,10 +119,10 @@ const dashboardLayoutRoute = createRoute({
   component: DashboardShell,
 })
 
-const adminRoute = createRoute({
+const dashboardRoute = createRoute({
   getParentRoute: () => dashboardLayoutRoute,
   path: "/",
-  component: AdminRoutePage,
+  component: DashboardRoutePage,
 })
 
 const usersRoute = createRoute({
@@ -106,17 +134,36 @@ const usersRoute = createRoute({
 const roleAccessRoute = createRoute({
   getParentRoute: () => dashboardLayoutRoute,
   path: "/users/roles",
-  component: RoleAccessView,
+  component: () => (
+    <RouteAccessGuard path="/users/roles">
+      <RoleAccessView />
+    </RouteAccessGuard>
+  ),
+})
+
+const sidebarMenusRoute = createRoute({
+  getParentRoute: () => dashboardLayoutRoute,
+  path: "/sidebar-menus",
+  component: () => (
+    <RouteAccessGuard path="/sidebar-menus">
+      <SidebarMenusView />
+    </RouteAccessGuard>
+  ),
 })
 
 const routeTree = rootRoute.addChildren([
   loginRoute,
-  dashboardLayoutRoute.addChildren([adminRoute, usersRoute, roleAccessRoute]),
+  dashboardLayoutRoute.addChildren([
+    dashboardRoute,
+    usersRoute,
+    roleAccessRoute,
+    sidebarMenusRoute,
+  ]),
 ])
 
 export const router = createRouter({
   routeTree,
-  defaultNotFoundComponent: AdminRoutePage,
+  defaultNotFoundComponent: NotFoundView,
 })
 
 declare module "@tanstack/react-router" {

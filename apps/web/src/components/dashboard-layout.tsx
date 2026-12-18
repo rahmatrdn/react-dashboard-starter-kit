@@ -12,12 +12,13 @@ import {
   Sun01Icon,
   UnfoldMoreIcon,
   UserIcon,
-  UserMultipleIcon,
 } from "@hugeicons/core-free-icons"
 import { cn } from "@workspace/ui/lib/utils"
 import { Button } from "@workspace/ui/components/button"
 
 import { useTheme } from "@/components/theme-provider"
+import { resolveSidebarIcon } from "@/features/sidebar-menus/icon-map"
+import { useMySidebarMenusQuery } from "@/features/sidebar-menus/queries"
 import { getSession, signOut, useSession } from "@/lib/auth-client"
 import { queryClient } from "@/lib/query-client"
 
@@ -36,7 +37,7 @@ function getInitials(name: string) {
     .join("")
 }
 
-export type DashboardRoute = "/" | "/users" | "/users/roles"
+export type DashboardRoute = string
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -58,23 +59,22 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const [mobileOpen, setMobileOpen] = React.useState(false)
   const [userMenuOpen, setUserMenuOpen] = React.useState(false)
   const [profileOpen, setProfileOpen] = React.useState(false)
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = React.useState(false)
+  const [isLoggingOut, setIsLoggingOut] = React.useState(false)
   const userMenuRef = React.useRef<HTMLDivElement>(null)
   const { theme, setTheme } = useTheme()
   const navigate = useNavigate()
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   })
-  const [usersMenuOpen, setUsersMenuOpen] = React.useState(() =>
-    pathname.startsWith("/users")
-  )
-
-  React.useEffect(() => {
-    setUsersMenuOpen(pathname.startsWith("/users"))
-  }, [pathname])
+  const [openGroups, setOpenGroups] = React.useState<Record<string, boolean>>(() => ({
+    Users: pathname.startsWith("/users"),
+  }))
   const { data: session, isPending } = useSession()
   const currentUser = session?.user as
     | { name: string; email: string; roleAccess?: number }
     | undefined
+  const myMenusQuery = useMySidebarMenusQuery(Boolean(session?.user))
 
   React.useEffect(() => {
     if (isPending || session?.user) return
@@ -127,21 +127,59 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-color-scheme: dark)").matches)
 
-  const navItems: NavItem[] = [
-    {
-      to: "/",
-      label: "Admin",
-      icon: DashboardSquare01Icon,
-    },
-    {
-      label: "Users",
-      icon: UserMultipleIcon,
-      children: [
-        { to: "/users", label: "List" },
-        { to: "/users/roles", label: "Role Access" },
-      ],
-    },
-  ]
+  const navItems: NavItem[] = React.useMemo(() => {
+    const dynamicMenus = myMenusQuery.data
+    if (!dynamicMenus || dynamicMenus.length === 0) {
+      return []
+    }
+
+    const byParent = new Map<number | null, typeof dynamicMenus>()
+    for (const menu of dynamicMenus) {
+      const key = menu.parent_id ?? null
+      const list = byParent.get(key) ?? []
+      list.push(menu)
+      byParent.set(key, list)
+    }
+
+    const topLevel = (byParent.get(null) ?? []).sort(
+      (a, b) => a.sort_order - b.sort_order || a.id - b.id
+    )
+
+    return topLevel.map((parent) => {
+      const children = (byParent.get(parent.id) ?? [])
+        .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
+        .filter((child) => Boolean(child.path))
+        .map((child) => ({
+          to: child.path!,
+          label: child.title,
+        }))
+
+      if (children.length > 0) {
+        return {
+          label: parent.title,
+          icon: resolveSidebarIcon(parent.icon),
+          children,
+        }
+      }
+
+      return {
+        to: parent.path ?? "/",
+        label: parent.title,
+        icon: resolveSidebarIcon(parent.icon),
+      }
+    })
+  }, [myMenusQuery.data])
+
+  React.useEffect(() => {
+    const activeGroup = navItems.find((item) =>
+      item.children?.some((child) => child.to === pathname)
+    )
+    if (activeGroup) {
+      setOpenGroups((prev) =>
+        prev[activeGroup.label] ? prev : { ...prev, [activeGroup.label]: true }
+      )
+    }
+  }, [pathname, navItems])
 
   const currentItem =
     navItems.find(
@@ -174,7 +212,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           mobileOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
-        <div className="bg-card lg:bg-card/55 text-card-foreground flex h-full flex-col rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.025)] lg:backdrop-blur-xl dark:shadow-[0_4px_24px_rgba(0,0,0,0.16)]">
+        <div className="bg-card lg:bg-card/55 text-card-foreground flex h-full flex-col rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.025)] lg:backdrop-blur-xl dark:border dark:border-border dark:shadow-[0_4px_24px_rgba(0,0,0,0.16)]">
           <div className="flex items-center justify-between px-4 pt-4 pb-2">
             <div className="flex items-center gap-2.5">
               <div className="bg-primary/12 text-primary flex size-8 items-center justify-center rounded-lg">
@@ -206,17 +244,30 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
               Menu
             </p>
             <nav className="flex flex-col gap-1" aria-label="Main navigation">
+              {myMenusQuery.isPending ? (
+                <div className="flex flex-col gap-2 px-1 py-1">
+                  <div className="bg-muted/60 h-9 animate-pulse rounded-xl" />
+                  <div className="bg-muted/60 h-9 animate-pulse rounded-xl" />
+                  <div className="bg-muted/60 h-9 animate-pulse rounded-xl" />
+                </div>
+              ) : null}
               {navItems.map((item) => {
                 if (item.children) {
                   const groupActive = item.children.some(
                     (child) => child.to === pathname
                   )
+                  const groupOpen = Boolean(openGroups[item.label])
                   return (
                     <div key={item.label} className="flex flex-col gap-1">
                       <button
                         type="button"
-                        onClick={() => setUsersMenuOpen((prev) => !prev)}
-                        aria-expanded={usersMenuOpen}
+                        onClick={() =>
+                          setOpenGroups((prev) => ({
+                            ...prev,
+                            [item.label]: !prev[item.label],
+                          }))
+                        }
+                        aria-expanded={groupOpen}
                         className={cn(
                           "group relative flex h-10 w-full items-center justify-between rounded-xl px-3 text-left text-sm font-medium transition-all",
                           groupActive
@@ -246,7 +297,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                           icon={ArrowRight01Icon}
                           className={cn(
                             "size-4 shrink-0 transition-transform duration-200 ease-out",
-                            usersMenuOpen && "rotate-90"
+                            groupOpen && "rotate-90"
                           )}
                         />
                       </button>
@@ -254,11 +305,11 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                       <div
                         className={cn(
                           "grid transition-[grid-template-rows,opacity] duration-200 ease-out",
-                          usersMenuOpen
+                          groupOpen
                             ? "grid-rows-[1fr] opacity-100"
                             : "grid-rows-[0fr] opacity-0"
                         )}
-                        aria-hidden={!usersMenuOpen}
+                        aria-hidden={!groupOpen}
                       >
                         <div className="overflow-hidden">
                           <div className="border-border/70 mt-0.5 ml-5 flex flex-col gap-1 border-l pl-3">
@@ -268,7 +319,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                                 <Link
                                   key={child.to}
                                   to={child.to}
-                                  tabIndex={usersMenuOpen ? 0 : -1}
+                                  tabIndex={groupOpen ? 0 : -1}
                                   onClick={() => setMobileOpen(false)}
                                   className={cn(
                                     "flex h-8.5 items-center rounded-lg px-2.5 text-xs font-medium transition-colors",
@@ -388,11 +439,9 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <button
                   type="button"
                   role="menuitem"
-                  onClick={async () => {
+                  onClick={() => {
                     setUserMenuOpen(false)
-                    await signOut()
-                    queryClient.clear()
-                    navigate({ to: "/login" })
+                    setLogoutConfirmOpen(true)
                   }}
                   className="text-destructive hover:bg-destructive/10 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors"
                 >
@@ -447,7 +496,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
             <HugeiconsIcon icon={Menu01Icon} className="size-4" />
           </Button>
           <span className="text-sm font-semibold tracking-tight">
-            {currentItem.label}
+            {currentItem?.label ?? "Dashboard"}
           </span>
         </div>
 
@@ -455,6 +504,83 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
           {children}
         </main>
       </div>
+
+      {/* Logout Confirmation Modal */}
+      {logoutConfirmOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          role="alertdialog"
+          aria-modal="true"
+          aria-labelledby="confirm-logout-title"
+          aria-describedby="confirm-logout-desc"
+        >
+          <div className="bg-card border-border w-full max-w-sm rounded-2xl border p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="bg-destructive/12 text-destructive flex size-10 shrink-0 items-center justify-center rounded-xl">
+                  <HugeiconsIcon icon={Logout01Icon} className="size-5" />
+                </div>
+                <div>
+                  <h3
+                    id="confirm-logout-title"
+                    className="text-base font-semibold"
+                  >
+                    Confirm Logout
+                  </h3>
+                  <p className="text-muted-foreground text-xs">
+                    End your current session.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                isDisabled={isLoggingOut}
+                onPress={() => setLogoutConfirmOpen(false)}
+                aria-label="Close logout confirmation"
+              >
+                <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
+              </Button>
+            </div>
+
+            <p
+              id="confirm-logout-desc"
+              className="text-muted-foreground mt-4 text-sm"
+            >
+              Are you sure you want to log out from your account?
+            </p>
+
+            <div className="mt-5 flex items-center justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                isDisabled={isLoggingOut}
+                onPress={() => setLogoutConfirmOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                isDisabled={isLoggingOut}
+                onPress={async () => {
+                  setIsLoggingOut(true)
+                  try {
+                    await signOut()
+                    queryClient.clear()
+                    setLogoutConfirmOpen(false)
+                    navigate({ to: "/login" })
+                  } finally {
+                    setIsLoggingOut(false)
+                  }
+                }}
+              >
+                {isLoggingOut ? "Logging out..." : "Logout"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Profile Modal */}
       {profileOpen ? (

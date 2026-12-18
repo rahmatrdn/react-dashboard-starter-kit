@@ -53,7 +53,7 @@ export function UsersTable({
   onPageChange,
 }: UsersTableProps) {
   return (
-    <div className="bg-card overflow-hidden rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.025)] dark:shadow-[0_4px_24px_rgba(0,0,0,0.16)]">
+    <div className="bg-card overflow-hidden rounded-3xl shadow-[0_4px_24px_rgba(0,0,0,0.025)] dark:border dark:border-border dark:shadow-[0_4px_24px_rgba(0,0,0,0.16)]">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
           <thead>

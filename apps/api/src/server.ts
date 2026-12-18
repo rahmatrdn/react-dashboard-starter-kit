@@ -3,6 +3,7 @@ import { Elysia } from 'elysia';
 import { errorHandlerPlugin } from '@/common/errors/error-handler';
 import { httpLogger } from '@/config/http_logger';
 import { roleHandler } from '@/internal/http/handler/role_handler';
+import { sidebarMenuHandler } from '@/internal/http/handler/sidebar_menu_handler';
 import { userHandler } from '@/internal/http/handler/user_handler';
 import { auth } from '@/lib/auth';
 
@@ -46,6 +47,7 @@ export const app = new Elysia()
   .all('/api/auth/*', ({ request }) => auth.handler(request))
   .use(userHandler)
   .use(roleHandler)
+  .use(sidebarMenuHandler)
   .listen(process.env.PORT ?? 3010);
 
 console.log(
