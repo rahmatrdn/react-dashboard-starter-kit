@@ -1,4 +1,5 @@
 import type * as React from "react"
+import { RoleAccess } from "@workspace/shared"
 import {
   Outlet,
   createRootRoute,
@@ -38,9 +39,11 @@ function DashboardShell() {
 
 function RouteAccessGuard({
   path,
+  requiredRoles,
   children,
 }: {
   path: string
+  requiredRoles?: RoleAccess[]
   children: React.ReactNode
 }) {
   const { data: session, isPending: isSessionPending } = useSession()
@@ -48,6 +51,23 @@ function RouteAccessGuard({
 
   if (isSessionPending || (session?.user && myMenusQuery.isPending)) {
     return null
+  }
+
+  const roleAccess = (session?.user as { roleAccess?: RoleAccess } | undefined)
+    ?.roleAccess
+
+  if (
+    requiredRoles &&
+    (!roleAccess || !requiredRoles.includes(roleAccess))
+  ) {
+    return <NotFoundView />
+  }
+
+  if (
+    roleAccess === RoleAccess.SUPER_ADMIN &&
+    requiredRoles?.includes(RoleAccess.SUPER_ADMIN)
+  ) {
+    return <>{children}</>
   }
 
   const hasAccess = (myMenusQuery.data ?? []).some(
@@ -147,7 +167,10 @@ const sidebarMenusRoute = createRoute({
   getParentRoute: () => dashboardLayoutRoute,
   path: "/sidebar-menus",
   component: () => (
-    <RouteAccessGuard path="/sidebar-menus">
+    <RouteAccessGuard
+      path="/sidebar-menus"
+      requiredRoles={[RoleAccess.SUPER_ADMIN]}
+    >
       <SidebarMenusView />
     </RouteAccessGuard>
   ),

@@ -13,6 +13,11 @@ import {
   UnfoldMoreIcon,
   UserIcon,
 } from "@hugeicons/core-free-icons"
+import {
+  ROLE_ACCESS_LABELS,
+  USER_STATUS_LABELS,
+  UserStatus,
+} from "@workspace/shared"
 import { cn } from "@workspace/ui/lib/utils"
 import { Button } from "@workspace/ui/components/button"
 
@@ -22,10 +27,10 @@ import { useMySidebarMenusQuery } from "@/features/sidebar-menus/queries"
 import { getSession, signOut, useSession } from "@/lib/auth-client"
 import { queryClient } from "@/lib/query-client"
 
-const ROLE_LABELS: Record<number, string> = {
-  1: "Super Admin",
-  2: "Admin",
-  3: "User",
+const STATUS_TEXT_CLASSES: Record<number, string> = {
+  [UserStatus.ACTIVE]: "text-emerald-600 dark:text-emerald-400",
+  [UserStatus.SUSPENDED]: "text-rose-600 dark:text-rose-400",
+  [UserStatus.INACTIVE]: "text-amber-600 dark:text-amber-400",
 }
 
 function getInitials(name: string) {
@@ -72,7 +77,13 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   }))
   const { data: session, isPending } = useSession()
   const currentUser = session?.user as
-    | { name: string; email: string; roleAccess?: number }
+    | {
+        name: string
+        email: string
+        roleAccess?: number
+        status?: number
+        createdAt?: string | Date
+      }
     | undefined
   const myMenusQuery = useMySidebarMenusQuery(Boolean(session?.user))
 
@@ -191,8 +202,25 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
   const displayName = currentUser?.name ?? "Loading..."
   const displayEmail = currentUser?.email ?? ""
   const displayRole = currentUser
-    ? (ROLE_LABELS[currentUser.roleAccess ?? 3] ?? "User")
+    ? (ROLE_ACCESS_LABELS[currentUser.roleAccess ?? 3] ?? "User")
     : "..."
+  const displayStatusCode = currentUser?.status ?? UserStatus.ACTIVE
+  const displayStatus = currentUser
+    ? (USER_STATUS_LABELS[displayStatusCode] ?? "Active")
+    : "..."
+  const displayStatusClass =
+    STATUS_TEXT_CLASSES[displayStatusCode] ??
+    "text-muted-foreground"
+  const displayMemberSince = React.useMemo(() => {
+    if (!currentUser?.createdAt) return null
+    const date = new Date(currentUser.createdAt)
+    if (Number.isNaN(date.getTime())) return null
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })
+  }, [currentUser?.createdAt])
   const displayInitials = currentUser ? getInitials(currentUser.name) : ".."
 
   return (
@@ -587,7 +615,7 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs">
           <div className="bg-card border-border w-full max-w-sm rounded-2xl border p-6 shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-semibold">Admin Profile</h3>
+              <h3 className="text-base font-semibold">User Profile</h3>
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -616,15 +644,17 @@ export function DashboardLayout({ children }: DashboardLayoutProps) {
                 <span className="font-medium">{displayRole}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Department</span>
-                <span className="font-medium">Platform</span>
-              </div>
-              <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Status</span>
-                <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                  Active
+                <span className={cn("font-medium", displayStatusClass)}>
+                  {displayStatus}
                 </span>
               </div>
+              {displayMemberSince ? (
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Member Since</span>
+                  <span className="font-medium">{displayMemberSince}</span>
+                </div>
+              ) : null}
             </div>
 
             <div className="mt-5 flex justify-end">

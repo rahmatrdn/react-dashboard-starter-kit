@@ -112,7 +112,7 @@ export const sidebarMenuHandler = new Elysia({
     },
     {
       isAuth: true,
-      hasRole: [RoleAccess.SUPER_ADMIN, RoleAccess.ADMIN],
+      hasRole: [RoleAccess.SUPER_ADMIN],
       detail: {
         tags: ['Sidebar Menus'],
         summary: 'Get all sidebar menus with role access mappings',
@@ -142,7 +142,7 @@ export const sidebarMenuHandler = new Elysia({
     },
     {
       isAuth: true,
-      hasRole: [RoleAccess.SUPER_ADMIN, RoleAccess.ADMIN],
+      hasRole: [RoleAccess.SUPER_ADMIN],
       body: CreateSidebarMenuSchema,
       detail: {
         tags: ['Sidebar Menus'],
@@ -171,7 +171,7 @@ export const sidebarMenuHandler = new Elysia({
     },
     {
       isAuth: true,
-      hasRole: [RoleAccess.SUPER_ADMIN, RoleAccess.ADMIN],
+      hasRole: [RoleAccess.SUPER_ADMIN],
       body: ReorderSidebarMenusSchema,
       detail: {
         tags: ['Sidebar Menus'],
@@ -203,7 +203,7 @@ export const sidebarMenuHandler = new Elysia({
     },
     {
       isAuth: true,
-      hasRole: [RoleAccess.SUPER_ADMIN, RoleAccess.ADMIN],
+      hasRole: [RoleAccess.SUPER_ADMIN],
       body: UpdateSidebarMenuSchema,
       detail: {
         tags: ['Sidebar Menus'],
@@ -227,7 +227,7 @@ export const sidebarMenuHandler = new Elysia({
     },
     {
       isAuth: true,
-      hasRole: [RoleAccess.SUPER_ADMIN, RoleAccess.ADMIN],
+      hasRole: [RoleAccess.SUPER_ADMIN],
       detail: {
         tags: ['Sidebar Menus'],
         summary: 'Delete a sidebar menu',

@@ -8,9 +8,8 @@ import { getSession, signIn } from "@/lib/auth-client"
 
 export function LoginView() {
   const navigate = useNavigate()
-  const [email, setEmail] = React.useState("admin@admin.com")
-  const [password, setPassword] = React.useState("admin")
-  const [remember, setRemember] = React.useState(true)
+  const [email, setEmail] = React.useState("")
+  const [password, setPassword] = React.useState("")
   const [isSubmitting, setIsSubmitting] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -24,7 +23,6 @@ export function LoginView() {
       const result = await signIn.email({
         email: email.trim(),
         password,
-        rememberMe: remember,
       })
 
       if (result.error) {
@@ -87,16 +85,6 @@ export function LoginView() {
             />
           </div>
 
-          <label className="text-muted-foreground flex cursor-pointer items-center gap-2 text-xs select-none">
-            <input
-              type="checkbox"
-              checked={remember}
-              onChange={(e) => setRemember(e.target.checked)}
-              className="accent-primary size-3.5 rounded"
-            />
-            <span>Remember this device</span>
-          </label>
-
           {error ? (
             <div className="bg-destructive/12 text-destructive rounded-xl px-3 py-2 text-xs font-medium">
               {error}
@@ -106,10 +94,10 @@ export function LoginView() {
           <Button
             type="submit"
             size="lg"
-            className="mt-1 w-full"
+            className="mt-1 w-full tracking-[0.15em] font-bold"
             isDisabled={isSubmitting}
           >
-            {isSubmitting ? "Signing In..." : "Sign In"}
+            {isSubmitting ? "Signing In..." : "SIGN IN"}
           </Button>
         </form>
       </div>

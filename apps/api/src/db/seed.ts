@@ -91,7 +91,7 @@ const DEFAULT_SIDEBAR_MENUS: SeedSidebarMenuItem[] = [
     path: '/sidebar-menus',
     icon: 'Menu01Icon',
     sortOrder: 3,
-    roles: [RoleAccess.SUPER_ADMIN, RoleAccess.ADMIN],
+    roles: [RoleAccess.SUPER_ADMIN],
   },
 ];
 
