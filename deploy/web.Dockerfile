@@ -2,7 +2,7 @@
 # docker build -f deploy/web.Dockerfile -t react-dashboard-web .
 # Optional build arg: --build-arg VITE_API_URL=https://api.example.com
 
-FROM oven/bun:1.4.3-alpine AS deps
+FROM oven/bun:1.5.0-alpine AS deps
 WORKDIR /app
 
 COPY package.json bun.lock turbo.json ./
@@ -26,7 +26,7 @@ COPY apps/web ./apps/web
 
 RUN bun run --filter web build
 
-FROM oven/bun:1.4.3-alpine AS runner
+FROM oven/bun:1.5.0-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production

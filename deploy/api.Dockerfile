@@ -1,7 +1,7 @@
 # Build from repository root:
 # docker build -f deploy/api.Dockerfile -t react-dashboard-api .
 
-FROM oven/bun:1.4.5-alpine AS deps
+FROM oven/bun:1.5.0-alpine AS deps
 WORKDIR /app
 
 COPY package.json bun.lock turbo.json ./
@@ -21,7 +21,7 @@ COPY apps/api ./apps/api
 
 RUN bun run --filter api build
 
-FROM oven/bun:1.4.3-alpine AS runner
+FROM oven/bun:1.5.0-alpine AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
