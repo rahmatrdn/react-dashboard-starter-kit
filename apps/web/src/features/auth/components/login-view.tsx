@@ -31,7 +31,7 @@ export function LoginView() {
       }
 
       await getSession({ query: { disableCookieCache: true } })
-      navigate({ to: "/users" })
+      navigate({ to: "/" })
     } catch {
       setError("Unable to sign in. Please check your connection.")
     } finally {
